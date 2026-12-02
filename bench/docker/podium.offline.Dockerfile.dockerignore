@@ -1,6 +1,5 @@
 # BuildKit reads this file for podium.Dockerfile (build context: app/).
 target
-**/target
 node_modules
 public/build
 public/hot
