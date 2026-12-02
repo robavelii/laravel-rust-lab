@@ -19,7 +19,14 @@ jobs:
         run: |
           S3=http://127.0.0.1:58333
           AUTH=(--aws-sigv4 "aws:amz:us-east-1:s3" --user podium-local:podium-local-secret)
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${AUTH[@]}" $S3/ci)" = 200
+          # the healthcheck can pass before the filer is ready; retry bucket creation
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${AUTH[@]}" $S3/ci || true)
+            echo "create bucket attempt $i: $code"
+            [ "$code" = 200 ] && break
+            sleep 2
+          done
+          test "$code" = 200
           echo ok > obj.txt
           test "$(curl -s -o /dev/null -w '%{http_code}' -T obj.txt "${AUTH[@]}" $S3/ci/obj.txt)" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' $S3/ci/obj.txt)" = 403
