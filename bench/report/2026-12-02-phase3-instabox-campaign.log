@@ -1,0 +1,24 @@
+[13:53:31] campaign2 start: s5 s6
+[13:53:34] == s5 database, 50000 jobs, concurrency 1
+enqueued 50000 jobs in 0.29s (170630 jobs/s)
+drained 50000 jobs in 26.4s (1894 jobs/s)
+[13:54:02] == s5 database, 50000 jobs, concurrency 4
+enqueued 50000 jobs in 0.30s (169123 jobs/s)
+drained 50000 jobs in 25.4s (1971 jobs/s)
+[13:54:28] == s5 redis, 50000 jobs, concurrency 1
+enqueued 50000 jobs in 0.19s (269215 jobs/s)
+drained 50000 jobs in 9.5s (5271 jobs/s)
+[13:54:38] == s5 redis, 50000 jobs, concurrency 4
+enqueued 50000 jobs in 0.15s (338110 jobs/s)
+drained 50000 jobs in 7.4s (6789 jobs/s)
+[13:54:47] == s6 fan-out, 1000 connections
+s6 1000: subscribed 1000/1000, received 0/60000 (0.0%), errors 0, latency p50 0.0 ms p95 0.0 ms max 0.0 ms
+[13:57:23] == s6 fan-out, 5000 connections
+s6 5000: subscribed 5000/5000, received 0/300000 (0.0%), errors 0, latency p50 0.0 ms p95 0.0 ms max 0.0 ms
+[13:59:58] campaign2 done
+[14:00:50] campaign2 start: s6
+[14:00:50] == s6 fan-out, 1000 connections
+s6 1000: subscribed 1000/1000, received 60000/60000 (100.0%), errors 0, latency p50 8.0 ms p95 17.0 ms max 36.0 ms
+[14:03:25] == s6 fan-out, 5000 connections
+s6 5000: subscribed 5000/5000, received 300000/300000 (100.0%), errors 0, latency p50 33.0 ms p95 67.0 ms max 157.0 ms
+[14:06:00] campaign2 done
