@@ -1,6 +1,6 @@
 COMPOSE := docker compose -f infra/compose.yaml
 
-.PHONY: up up-bench down nuke ps logs k6 bench-up bench-down s0-up s0-down
+.PHONY: up up-bench down nuke ps logs k6 bench-up bench-down s0-up s0-down twins-up twins-down twin-php-up twin-php-down
 
 up:            ## start dev services (postgres, valkey, s3, mailpit)
 	$(COMPOSE) up -d --wait
@@ -48,3 +48,17 @@ s0-up:         ## start MySQL, build both S0 apps, migrate + seed, start them
 
 s0-down:
 	$(S0) down
+
+# The comparison twins (Laravel PHP :58101, Axum :58102); need `make up`.
+TWINS := docker compose -f twins/compose.yaml
+twins-up:      ## build and start both twins
+	$(TWINS) up -d --build
+
+twins-down:
+	$(TWINS) down
+
+twin-php-up:   ## build and start only the Laravel PHP (Octane) twin
+	$(TWINS) up -d --build laravel-php
+
+twin-php-down:
+	$(TWINS) rm -sf laravel-php
