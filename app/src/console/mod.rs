@@ -1,5 +1,6 @@
 mod close_cfp;
 mod inspire;
+mod voting;
 
 use laravel::schedule::{self, Schedule};
 

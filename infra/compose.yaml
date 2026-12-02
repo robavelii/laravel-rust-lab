@@ -59,6 +59,16 @@ services:
       - "127.0.0.1:51025:1025"   # SMTP
       - "127.0.0.1:58025:8025"   # web UI
 
+  # Grafana + Tempo (+ Loki, Prometheus) for OpenTelemetry traces (`make up-otel`).
+  # Grafana UI: http://127.0.0.1:53000 (admin/admin).
+  otel-lgtm:
+    image: grafana/otel-lgtm:0.40.0
+    profiles: [observability]
+    ports:
+      - "127.0.0.1:54318:4318"   # OTLP over HTTP
+      - "127.0.0.1:53000:3000"   # Grafana UI
+      - "127.0.0.1:53200:3200"   # Tempo HTTP API (trace search)
+
 volumes:
   pgdata:
   mysqldata:

@@ -38,6 +38,8 @@ services:
       MAIL_MAILER: log
       REDIS_URL: redis://valkey:6379
       PODIUM_MIGRATE: "1"
+      # S3 creates ~20 talks/s with one token; the submit limit is off for every contender (CONTRACT.md).
+      PODIUM_SUBMISSION_LIMIT_PER_MINUTE: "0"
     networks: [lrlab]
     healthcheck:
       # No curl in the slim image; bash's /dev/tcp is enough for GET /up.

@@ -5,7 +5,8 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Conference, Review, User};
+use crate::features;
+use crate::models::{Conference, Review, TalkVote, User};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -82,6 +83,8 @@ pub struct Talk {
     pub speaker: BelongsTo<User>,
     #[has_many]
     pub reviews: HasMany<Review>,
+    #[has_many]
+    pub votes: HasMany<TalkVote>,
 }
 
 impl Talk {
@@ -195,6 +198,21 @@ impl TalkPolicy {
             Access::allow()
         } else {
             Access::deny("Only accepted talks can be confirmed or declined.")
+        }
+    }
+
+    /// Anyone signed in may upvote a programme talk, but only while public voting is on...
+    pub async fn vote(_user: &User, talk: &Talk) -> laravel::Result<Access> {
+        if !matches!(talk.status, TalkStatus::Accepted | TalkStatus::Confirmed) {
+            return Ok(Access::deny_as_not_found());
+        }
+
+        let conference = Conference::find_or_fail(talk.conference_id).await?;
+
+        if conference.features().active(features::public_voting).await? {
+            Ok(Access::allow())
+        } else {
+            Ok(Access::deny_as_not_found())
         }
     }
 
