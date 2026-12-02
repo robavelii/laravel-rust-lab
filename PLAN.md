@@ -4,7 +4,7 @@ Goal: build one working API that uses every major Laravel Rust feature, then mea
 it fairly against Laravel PHP and plain Axum. The aim is to find out whether the
 "18× faster" claim holds up off Laravel's own test bench.
 
-Status: Phase 0 (setup) in progress. Date: 2026-12-02. Laravel Rust 0.1 beta was
+Status: Phase 0 (setup) done; Phase 1 (core API) in review. Date: 2026-12-02. Laravel Rust 0.1 beta was
 released 2026-12-01.
 
 ---
@@ -54,7 +54,7 @@ runs for several days.
 | Social login | GitHub login (optional; needs an OAuth app) |
 | ORM: `#[model]`, `belongs_to` / `has_many`, enums, JSON columns, eager loading | Event → Talk → Review → User. `TalkStatus` enum. `tags` stored as a JSON column. |
 | Query builder, pagination, search, raw SQL (`db::query!`) | Filtered and paginated talk list. Leaderboard computed with raw SQL. |
-| Migrations, seeders, factories | Schema plus a seeder sized for benchmarks (10k users, 100k talks, 500k reviews) |
+| Migrations, seeders, factories | Schema plus a seeder sized for benchmarks (10k users, 100k talks, ~400k reviews) |
 | Serialization safety | Check that `password_hash` cannot leak in any JSON response (this is enforced at compile time) |
 | Queues: jobs, retries/backoff, chains, batches, `failed` hook | Slide upload runs a chain: scan → thumbnail → index. A batch sends decision emails. |
 | Durable workflows | Acceptance flow: email the speaker, wait up to 7 days for a confirm webhook, send a reminder on day 5, auto-decline on timeout |

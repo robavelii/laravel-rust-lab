@@ -5,7 +5,7 @@ A hands-on test of [Laravel Rust](https://laravel.com/rust/docs), the 0.1 beta r
 1. **Podium:** a conference talk-submission API that uses every major framework feature.
 2. **A fair benchmark** comparing it with Laravel PHP (Octane) and plain Axum + sqlx, including a local rerun of Laravel's own "18×" test.
 
-See [PLAN.md](PLAN.md) for the full plan and phases.
+See [PLAN.md](PLAN.md) for the full plan and phases, and [FINDINGS.md](FINDINGS.md) for what we learned about the beta along the way.
 
 ## Prerequisites
 
@@ -36,7 +36,7 @@ All of these are local development values bound to 127.0.0.1. None are real secr
 ```
 PLAN.md        plan, feature map, benchmark design
 infra/         docker compose for backing services
-app/           Podium, the Laravel Rust app (Phase 1+)
+app/           Podium, the Laravel Rust app; see app/README.md
 twins/         Laravel PHP and plain Axum versions of the bench endpoints (Phase 5)
 bench/         k6 scripts, raw results, report (Phase 6+)
 ```
