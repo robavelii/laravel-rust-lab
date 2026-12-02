@@ -1,3 +1,4 @@
+mod bench;
 mod close_cfp;
 mod inspire;
 mod voting;

@@ -32,8 +32,15 @@ services:
       DATABASE_URL: postgres://podium:podium@postgres:5432/${PODIUM_DB:-podium_bench}
       # Same pool size for every contender (Laravel used 20 in their benchmark).
       DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-20}
-      CACHE_STORE: database
-      QUEUE_CONNECTION: sync
+      CACHE_STORE: ${CACHE_STORE:-database}
+      QUEUE_CONNECTION: ${QUEUE_CONNECTION:-sync}
+      BROADCAST_CONNECTION: reverb
+      REVERB_APP_ID: podium-bench
+      REVERB_APP_KEY: podium-bench-key
+      REVERB_APP_SECRET: podium-bench-secret
+      REVERB_HOST: reverb
+      REVERB_PORT: "8080"
+      REVERB_SCHEME: http
       SESSION_DRIVER: memory   # API-only traffic; no session table round-trips
       MAIL_MAILER: log
       REDIS_URL: redis://valkey:6379
@@ -47,6 +54,28 @@ services:
       interval: 2s
       timeout: 2s
       retries: 30
+
+  # S6: Laravel Rust's own Reverb server (the `reverb:start` dev server), same image, own CPU.
+  reverb:
+    image: lrlab/podium-bench:${PODIUM_TAG:-local}
+    container_name: lrbench-reverb
+    profiles: [ws]
+    command: ["app", "reverb:start", "--host", "0.0.0.0", "--port", "8080"]
+    ports: ["127.0.0.1:58180:8080"]
+    cpus: 1
+    mem_limit: 4g
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      DATABASE_URL: postgres://podium:podium@postgres:5432/${PODIUM_DB:-podium_bench}
+      REVERB_APP_ID: podium-bench
+      REVERB_APP_KEY: podium-bench-key
+      REVERB_APP_SECRET: podium-bench-secret
+    networks: [lrlab]
 
 networks:
   lrlab:
