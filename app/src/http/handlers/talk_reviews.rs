@@ -3,6 +3,7 @@ use laravel::model::create;
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
+use crate::events::ReviewAdded;
 use crate::models::{Review, Talk, TalkPolicy, User};
 
 #[laravel::input(fills = Review)]
@@ -45,6 +46,13 @@ pub async fn store(
         reviewer: &user,
         ..input
     })
+    .await?;
+
+    ReviewAdded {
+        review_id: review.id,
+        talk_id: talk.id,
+    }
+    .dispatch()
     .await?;
 
     Ok(Created(review))

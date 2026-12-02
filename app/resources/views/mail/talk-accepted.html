@@ -1,0 +1,7 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+{% block content %}
+<h1>Congratulations, {{ speaker_name }}!</h1>
+<p><strong>{{ talk_title }}</strong> has been accepted for {{ conference_name }}.</p>
+{% call mail.panel() %}Please confirm or decline within <strong>{{ reply_days }} days</strong> (<code>POST /api/v1/talks/&lt;id&gt;/confirmation</code>). After that we release the slot.{% endcall %}
+{% endblock %}

@@ -5,10 +5,12 @@ use serde_json::json;
 
 use crate::http::guards::ApiTokens;
 use crate::http::handlers::{
-    auth_tokens, conferences, me, my_talks, registrations, talk_decisions, talk_reviews, talk_submissions, talks,
+    auth_tokens, conferences, me, my_talks, registrations, talk_confirmations, talk_decisions, talk_reviews,
+    talk_submissions, talks,
 };
 
 pub fn routes(route: &mut Router) {
+    route.get("/ping", async || Json(json!({ "ok": true })));
     route.get("/version", async || Json(json!({ "laravel": laravel::VERSION })));
 
     route.prefix("/v1").group(|route| {
@@ -35,6 +37,7 @@ pub fn routes(route: &mut Router) {
             route.get("/talks/{talk}/reviews", talk_reviews::index);
             route.post("/talks/{talk}/reviews", talk_reviews::store);
             route.post("/talks/{talk}/decision", talk_decisions::store);
+            route.post("/talks/{talk}/confirmation", talk_confirmations::store);
         });
     });
 }

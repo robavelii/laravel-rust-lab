@@ -1,0 +1,5 @@
+{% extends "laravel::mail.message" %}
+{% block content %}
+<h1>Your slot was released</h1>
+<p>Hi {{ speaker_name }}, we didn't hear back about <strong>{{ talk_title }}</strong> at {{ conference_name }}, so the slot has gone to another speaker.</p>
+{% endblock %}

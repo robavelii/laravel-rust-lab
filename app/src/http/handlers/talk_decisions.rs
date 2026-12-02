@@ -1,6 +1,7 @@
 use laravel::model::update;
 use laravel::prelude::*;
 
+use crate::events::TalkDecided;
 use crate::models::{Decision, Talk, TalkPolicy, TalkStatus};
 
 #[laravel::input]
@@ -14,6 +15,13 @@ pub async fn store(mut talk: Talk, Valid(input): Valid<NewDecision>) -> laravel:
         status: TalkStatus::from(input.decision),
         decided_at: laravel::now(),
     })
+    .await?;
+
+    TalkDecided {
+        talk_id: talk.id,
+        decision: input.decision,
+    }
+    .dispatch()
     .await?;
 
     Ok(Json(talk))

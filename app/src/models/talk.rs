@@ -31,6 +31,8 @@ pub enum TalkStatus {
     Accepted,
     Rejected,
     Withdrawn,
+    Confirmed,
+    Declined,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -64,6 +66,13 @@ pub struct Talk {
     pub tags: Json<Vec<String>>,
     pub submitted_at: Option<Timestamp>,
     pub decided_at: Option<Timestamp>,
+    #[default]
+    #[serde(skip)]
+    pub review_count: i32,
+    #[default]
+    #[serde(skip)]
+    pub score_total: i32,
+    pub confirmed_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -76,6 +85,15 @@ pub struct Talk {
 }
 
 impl Talk {
+    /// Talks that appear on the public programme...
+    pub fn is_on_program() -> laravel::db::Condition {
+        Talk::status.is_in([TalkStatus::Accepted, TalkStatus::Confirmed])
+    }
+
+    pub fn average_score(&self) -> Option<f64> {
+        (self.review_count > 0).then(|| f64::from(self.score_total) / f64::from(self.review_count))
+    }
+
     pub fn is_by(&self, user: &User) -> bool {
         self.speaker_id == user.id
     }
@@ -165,6 +183,18 @@ impl TalkPolicy {
             Access::allow()
         } else {
             Access::deny("Only submitted talks can be reviewed.")
+        }
+    }
+
+    pub fn confirm(user: &User, talk: &Talk) -> Access {
+        if !talk.is_by(user) {
+            return Access::deny_as_not_found();
+        }
+
+        if talk.status == TalkStatus::Accepted {
+            Access::allow()
+        } else {
+            Access::deny("Only accepted talks can be confirmed or declined.")
         }
     }
 

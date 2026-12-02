@@ -1,0 +1,15 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+{% block content %}
+<h1>Good morning, {{ organizer_name }}</h1>
+{% call mail.table() %}
+<table>
+    <thead><tr><th>Conference</th><th>New in 24h</th><th>Awaiting review</th></tr></thead>
+    <tbody>
+    {% for line in lines %}
+        <tr><td>{{ line.conference_name }}</td><td>{{ line.new_submissions }}</td><td>{{ line.awaiting_review }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endcall %}
+{% endblock %}

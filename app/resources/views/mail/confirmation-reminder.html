@@ -1,0 +1,5 @@
+{% extends "laravel::mail.message" %}
+{% block content %}
+<h1>A quick reminder, {{ speaker_name }}</h1>
+<p>We still need your confirmation for <strong>{{ talk_title }}</strong> at {{ conference_name }}. You have <strong>{{ reply_days }} days</strong> left before the slot is released.</p>
+{% endblock %}
