@@ -5,6 +5,8 @@ A hands-on test of [Laravel Rust](https://laravel.com/rust/docs), the 0.1 beta r
 1. **Podium:** a conference talk-submission API that uses every major framework feature.
 2. **A fair benchmark** comparing it with Laravel PHP (Octane) and plain Axum + sqlx, including a local rerun of Laravel's own "18×" test.
 
+**Results:** [bench/REPORT.md](bench/REPORT.md). Laravel's 18× reproduces on their own tiny app (we measured 18.2×). On a realistic database-backed API it's 2.4–2.7× the throughput, with about half the latency and about 4× less memory.
+
 See [PLAN.md](PLAN.md) for the full plan and phases, and [FINDINGS.md](FINDINGS.md) for what we learned about the beta along the way.
 
 ## Prerequisites

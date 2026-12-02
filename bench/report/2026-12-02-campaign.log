@@ -1,0 +1,59 @@
+[10:29:41] campaign start: podium php axum s0 (slug ad-a-quo, s3 rate 100, ramp 10m, runs 3)
+[10:29:41] == podium: starting
+[10:29:45] podium: warm-up
+podium-s1-run1: 19745 rps, success 100.00%, p50 3.0 ms, p99 7.8 ms
+podium-s1-run2: 20253 rps, success 100.00%, p50 2.9 ms, p99 6.7 ms
+podium-s1-run3: 19178 rps, success 100.00%, p50 3.0 ms, p99 8.5 ms
+podium-s2-run1: 591 rps, success 100.00%, p50 103.0 ms, p99 206.7 ms
+podium-s2-run2: 773 rps, success 100.00%, p50 77.7 ms, p99 160.1 ms
+podium-s2-run3: 641 rps, success 100.00%, p50 93.0 ms, p99 197.9 ms
+[10:33:03] podium: s3 run 1 at 100 rps
+[10:34:06] podium: s3 run 2 at 100 rps
+[10:35:08] podium: s3 run 3 at 100 rps
+[10:36:10] podium: s7 steady 50 rps, 5 min
+[10:41:12] podium: ramp program 1 -> 2000 rps over 10m
+60 full 10s windows; run: 384655 ok, 35687 failed, 179924 dropped iterations
+best window #22 (+220s): 754.6 RPS (7546 ok, 0 failed, 0 dropped, 0 failed checks)
+latency in window: p50 8.82 ms, p95 130.63 ms, p99 181.25 ms
+[10:52:00] == php: starting
+[10:52:32] php: warm-up
+php-s1-run1: 937 rps, success 100.00%, p50 68.1 ms, p99 123.1 ms
+php-s1-run2: 942 rps, success 100.00%, p50 68.7 ms, p99 115.2 ms
+php-s1-run3: 970 rps, success 100.00%, p50 66.8 ms, p99 111.2 ms
+php-s2-run1: 234 rps, success 100.00%, p50 275.8 ms, p99 415.8 ms
+php-s2-run2: 265 rps, success 100.00%, p50 237.1 ms, p99 340.6 ms
+php-s2-run3: 275 rps, success 100.00%, p50 222.5 ms, p99 327.4 ms
+[10:55:48] php: s3 run 1 at 100 rps
+[10:56:50] php: s3 run 2 at 100 rps
+[10:57:52] php: s3 run 3 at 100 rps
+[10:58:54] php: s7 steady 50 rps, 5 min
+[11:03:57] php: ramp program 1 -> 2000 rps over 10m
+60 full 10s windows; run: 80921 ok, 86184 failed, 433193 dropped iterations
+best window #9 (+90s): 277.6 RPS (2776 ok, 0 failed, 150 dropped, 0 failed checks)
+latency in window: p50 715.25 ms, p95 1081.59 ms, p99 1137.60 ms
+[11:14:22] == axum: starting
+[11:14:24] axum: warm-up
+axum-s1-run1: 66396 rps, success 100.00%, p50 0.8 ms, p99 3.3 ms
+axum-s1-run2: 65298 rps, success 100.00%, p50 0.8 ms, p99 3.6 ms
+axum-s1-run3: 62903 rps, success 100.00%, p50 0.8 ms, p99 3.7 ms
+axum-s2-run1: 1190 rps, success 100.00%, p50 50.4 ms, p99 103.2 ms
+axum-s2-run2: 1178 rps, success 100.00%, p50 50.6 ms, p99 110.8 ms
+axum-s2-run3: 1218 rps, success 100.00%, p50 50.0 ms, p99 98.8 ms
+[11:17:43] axum: s3 run 1 at 100 rps
+[11:18:45] axum: s3 run 2 at 100 rps
+[11:19:46] axum: s3 run 3 at 100 rps
+[11:20:48] axum: s7 steady 50 rps, 5 min
+[11:25:51] axum: ramp program 1 -> 2000 rps over 10m
+60 full 10s windows; run: 492179 ok, 22908 failed, 85210 dropped iterations
+best window #34 (+340s): 1136.6 RPS (11366 ok, 0 failed, 0 dropped, 0 failed checks)
+latency in window: p50 8.26 ms, p95 58.37 ms, p99 121.77 ms
+[11:36:45] == s0: starting Laravel's own apps
+[11:37:07] s0: s0-rust ramp 1 -> 2000 rps over 10m
+60 full 10s windows; run: 545702 ok, 11283 failed, 43160 dropped iterations
+best window #50 (+500s): 1701.3 RPS (17013 ok, 0 failed, 11 dropped, 0 failed checks)
+latency in window: p50 346.24 ms, p95 550.41 ms, p99 639.55 ms
+[11:48:01] s0: s0-php ramp 1 -> 2000 rps over 10m
+60 full 10s windows; run: 7844 ok, 157394 failed, 435058 dropped iterations
+best window #3 (+30s): 93.3 RPS (933 ok, 0 failed, 38 dropped, 0 failed checks)
+latency in window: p50 928.84 ms, p95 1921.09 ms, p99 2053.11 ms
+[11:58:33] campaign done
