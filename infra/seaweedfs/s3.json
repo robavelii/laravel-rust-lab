@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "podium-dev",
+      "credentials": [{ "accessKey": "podium-local", "secretKey": "podium-local-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}
