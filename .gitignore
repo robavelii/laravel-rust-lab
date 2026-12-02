@@ -1,0 +1,8 @@
+/target/
+**/target/
+node_modules/
+.env
+!.env.example
+bench/results/*
+!bench/results/.gitkeep
+.DS_Store
