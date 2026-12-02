@@ -1,0 +1,52 @@
+# Benchmark containers for Podium (Laravel Rust).
+# Needs the lrlab infra running first (`make up`): it joins its network and uses
+# its Postgres. The bench uses its own database (default `podium_bench`) so it
+# never touches the dev database.
+#
+#   make bench-up      # create DB, build, migrate, start on 127.0.0.1:58100
+#   make bench-down
+name: lrbench
+
+services:
+  podium:
+    image: lrlab/podium-bench:${PODIUM_TAG:-local}
+    build:
+      context: ../app
+      dockerfile: ../bench/docker/podium.Dockerfile
+      additional_contexts:
+        bench: .
+    container_name: lrbench-podium
+    ports: ["127.0.0.1:58100:8000"]
+    # Fairness rule: 1 CPU / 4 GB per app container (PLAN.md section 3).
+    cpus: 1
+    mem_limit: 4g
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://127.0.0.1:58100
+      # Empty = a throwaway key is generated at start (see podium-entrypoint.sh).
+      APP_KEY: ${PODIUM_APP_KEY:-}
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      DB_CONNECTION: postgres
+      DATABASE_URL: postgres://podium:podium@postgres:5432/${PODIUM_DB:-podium_bench}
+      # Same pool size for every contender (Laravel used 20 in their benchmark).
+      DB_MAX_CONNECTIONS: ${DB_MAX_CONNECTIONS:-20}
+      CACHE_STORE: database
+      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: memory   # API-only traffic; no session table round-trips
+      MAIL_MAILER: log
+      REDIS_URL: redis://valkey:6379
+      PODIUM_MIGRATE: "1"
+    networks: [lrlab]
+    healthcheck:
+      # No curl in the slim image; bash's /dev/tcp is enough for GET /up.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /up HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q 200"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+
+networks:
+  lrlab:
+    name: lrlab_default
+    external: true
