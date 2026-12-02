@@ -4,7 +4,7 @@ Goal: build one working API that uses every major Laravel Rust feature, then mea
 it fairly against Laravel PHP and plain Axum. The aim is to find out whether the
 "18× faster" claim holds up off Laravel's own test bench.
 
-Status: Phases 0–1 done; Phase 2 (async) in review; Phase 5a (Laravel PHP twin) merged; Phase 5b (Axum twin) and the Phase 6 benchmark rig are in progress. Date: 2026-12-02. Laravel Rust 0.1 beta was
+Status: Phases 0–2, 4, 5 and the core of 6 done; results are in bench/REPORT.md. Still open: Phase 3 (Reverb, storage, cache, rate limits, flags, OTel) and scenarios S4, S5, S6 that depend on it.
 released 2026-12-01.
 
 ---
