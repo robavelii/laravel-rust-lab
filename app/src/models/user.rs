@@ -28,6 +28,8 @@ pub struct User {
     #[default]
     pub role: Role,
     pub bio: Option<String>,
+    pub github_username: Option<String>,
+    pub avatar_url: Option<String>,
     #[serde(skip)]
     pub remember_token: Option<RememberToken>,
     pub created_at: Timestamp,

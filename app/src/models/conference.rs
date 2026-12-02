@@ -53,6 +53,14 @@ impl ConferencePolicy {
         }
     }
 
+    pub fn view_dashboard(user: &User, conference: &Conference) -> Access {
+        if conference.is_organized_by(user) {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
+    }
+
     pub fn view_submissions(user: &User, conference: &Conference) -> bool {
         conference.is_organized_by(user) || user.is_reviewer()
     }

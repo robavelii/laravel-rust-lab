@@ -8,5 +8,6 @@ pub mod talk_decisions;
 pub mod talk_reviews;
 pub mod talk_slides;
 pub mod talk_submissions;
+pub mod talk_votes;
 pub mod talks;
 pub mod welcome;
