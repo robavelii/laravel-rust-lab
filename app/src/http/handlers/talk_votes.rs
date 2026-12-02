@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::http::Created;
 use laravel::model::create;
 use laravel::prelude::*;
@@ -17,17 +18,19 @@ pub struct CastVote {
 pub async fn store(Authenticated(user): Authenticated<User>, talk: Talk) -> laravel::Result<Created<CastVote>> {
     user.authorize(TalkPolicy::vote, &talk).await?;
 
-    let already_voted = talk.votes().filter(TalkVote::user_id.eq(user.id)).exists().await?;
-
-    if already_voted {
-        invalid!(talk => "You have already voted for this talk.");
-    }
-
-    create!(TalkVote {
+    // The unique (talk_id, user_id) index decides, so two simultaneous votes can't both count...
+    match create!(TalkVote {
         talk: &talk,
         user: &user,
     })
-    .await?;
+    .await
+    {
+        Ok(_) => {}
+        Err(error) if db::is_unique_violation(&error) => {
+            invalid!(talk => "You have already voted for this talk.")
+        }
+        Err(error) => return Err(error),
+    }
 
     let votes = talk.votes().count().await?;
 

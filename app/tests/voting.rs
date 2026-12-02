@@ -136,3 +136,21 @@ async fn the_voting_command_reports_the_state_and_rejects_unknown_conferences(ap
 
     Ok(())
 }
+
+#[laravel::test]
+async fn simultaneous_votes_count_once(app: Application) -> laravel::Result<()> {
+    let talk = Talk::factory().accepted().create().await?;
+    let user = User::factory().create().await?;
+    let url = format!("/api/v1/talks/{}/votes", talk.id);
+    feature::fake(features::public_voting, true);
+
+    let vote = || app.post(&url).acting_as(&user);
+    let (first, second) = tokio::join!(vote(), vote());
+    let mut codes = [first.status().as_u16(), second.status().as_u16()];
+    codes.sort();
+
+    assert_eq!(codes, [201, 422]);
+    app.assert_database_count("talk_votes", 1).await;
+
+    Ok(())
+}
