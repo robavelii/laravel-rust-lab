@@ -1,0 +1,8 @@
+vendor
+.env
+bootstrap/cache/*.php
+storage/logs/*
+storage/framework/cache/data/*
+public/frankenphp-worker.php
+Dockerfile
+README.md
