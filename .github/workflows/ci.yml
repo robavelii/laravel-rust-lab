@@ -21,7 +21,7 @@ jobs:
           AUTH=(--aws-sigv4 "aws:amz:us-east-1:s3" --user podium-local:podium-local-secret)
           # the healthcheck can pass before the filer is ready; retry bucket creation
           for i in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${AUTH[@]}" $S3/ci || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' -X PUT "${AUTH[@]}" $S3/ci-check || true)
             echo "create bucket attempt $i: $code"
             [ "$code" = 200 ] && break
             sleep 2
