@@ -1,0 +1,29 @@
+[package]
+name = "podium-axum-twin"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+description = "Podium's benchmark endpoints in plain Axum + sqlx, to measure what the Laravel Rust layer costs."
+
+[dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "tokio"] }
+chrono = { version = "0.4.45", default-features = false, features = ["std"] }
+hex = "0.4.3"
+mimalloc = "0.1.52"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.3"
+sqlx = { version = "0.9.1", default-features = false, features = [
+    "postgres",
+    "runtime-tokio",
+    "tls-rustls",
+    "chrono",
+    "json",
+    "derive",
+] }
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "signal"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

@@ -75,6 +75,33 @@ jobs:
       - name: Test
         run: cargo test
 
+  twin-axum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: twins/axum
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --check
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: twins/axum
+          cache-on-failure: true
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Build
+        run: cargo build --locked
+      - name: Unit tests
+        run: cargo test --locked
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

@@ -1,0 +1,22 @@
+# Comparison twins of Podium's benchmark endpoints. They use Podium's Postgres from
+# infra/compose.yaml (project `lrlab`), so start that first: `make up`.
+name: lrlab-twins
+
+services:
+  # Plain Axum + sqlx, no Laravel layer.
+  axum:
+    build: ./axum
+    image: lrlab/twin-axum:local
+    environment:
+      DATABASE_URL: postgres://podium:podium@postgres:5432/podium
+      DB_POOL_SIZE: "10"
+    ports: ["127.0.0.1:58102:8080"]
+    networks: [lrlab]
+    cpus: 1
+    mem_limit: 4g
+    restart: unless-stopped
+
+networks:
+  lrlab:
+    name: lrlab_default
+    external: true
