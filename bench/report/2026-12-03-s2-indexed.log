@@ -1,0 +1,9 @@
+podium run1: 1965 rps, success 100.0%, p50 31.5 ms, p99 57.0 ms
+podium run2: 1806 rps, success 100.0%, p50 32.5 ms, p99 69.6 ms
+podium run3: 1820 rps, success 100.0%, p50 32.5 ms, p99 66.7 ms
+php run1: 286 rps, success 100.0%, p50 211.5 ms, p99 290.2 ms
+php run2: 290 rps, success 100.0%, p50 210.5 ms, p99 285.5 ms
+php run3: 277 rps, success 100.0%, p50 213.7 ms, p99 335.0 ms
+axum run1: 3259 rps, success 100.0%, p50 18.2 ms, p99 36.4 ms
+axum run2: 3232 rps, success 100.0%, p50 18.3 ms, p99 34.8 ms
+axum run3: 3286 rps, success 100.0%, p50 18.2 ms, p99 34.4 ms

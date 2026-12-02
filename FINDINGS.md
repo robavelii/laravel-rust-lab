@@ -66,3 +66,11 @@ Severity: 🟥 bug / blocker · 🟧 gap or sharp edge · 🟩 pleasant surprise
 | 35 | 🟧 | The **database queue driver's throughput follows your database's commit latency.** Each job is claimed, marked and deleted in its own round trips. On a desktop with slow commits it drained 163 jobs/s; on a VM it drained 1,894. Extra workers barely help (1,971 with 4). | Use the Redis driver for volume: 5,271–6,789 jobs/s. |
 | 36 | 🟩 | Reverb's dev server delivered 300,000 messages to **5,000 clients with no losses** (p50 33 ms) using about 3% of a core and 100 MB. | It's still documented as development-only. |
 | 37 | 🟩 | The `public_voting` flag read added to the programme (#28) has no measurable cost; it's lost in run-to-run noise. | |
+
+## Follow-ups (2026-12-03)
+
+| # | Sev | Finding | Workaround / note |
+|---|---|---|---|
+| 38 | 🟧 | **Query values are always bound as parameters**, including enum values like `status IN (…)`. After five executions Postgres switches to a generic plan: about 16% slower on our hot query in pgbench. It also means **a partial index on `status` can never be used**, because Postgres can't prove the partial predicate against `$2, $3`. | Index for the shape you query: `(conference_id, id)` (migration `2026_12_03_300000`). For one hot query, `db::raw!` with literals is possible, but don't do it with user input. |
+| 39 | 🟩 | `db::is_unique_violation` turns an insert race into a clean 422 in a few lines. Duplicate votes and reviews used to lose the race as a 500, and race tests reproduced it (`[201, 500]`). | `talk_reviews.rs` and `talk_votes.rs` now let the unique index decide. |
+| 40 | 🟩 | Once queries are cheap, Laravel Rust's per-request overhead over plain Axum is measurable: about 0.52 ms of CPU against 0.27 ms on the programme read (1.8×). Without a database it's 3.3×, and on a well-indexed realistic read Laravel Rust is still **6.4× Laravel PHP**. | |

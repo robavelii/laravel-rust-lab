@@ -8,14 +8,17 @@ Run on 2026-12-02 · laravel-rust 0.1.4 · one 4-core desktop · raw data in
 **The 18× is real, but it describes Laravel's tiny test app, not a typical API.**
 
 - **We reproduced it.** We ran Laravel's own benchmark apps, with their own k6 script, on our hardware. Their Rust app reached **1,701 req/s** and their PHP app **93.3 req/s**: **18.2×**. Laravel published 1,774 vs 97, which is 18.3×.
-- **On a realistic API the gap is 2.4–2.7×.** Podium's public programme endpoint runs a paginated query over a 100k-talk dataset with eager-loaded speakers. There, Laravel Rust beats the same endpoint in Laravel PHP (Octane) by **2.4× (closed loop) to 2.7× (Laravel's ramp method)**. Once the database does real work, it becomes the bottleneck for the Rust apps and the framework matters less.
+- **On a realistic API it's 2.4× to 6.4×, depending on your queries.** Podium's public programme endpoint runs a paginated query over a 100k-talk dataset with eager-loaded speakers.
+  - **Unindexed query: 2.4–2.7×.** In our first runs the query was missing an index, so the Rust apps waited on Postgres.
+  - **Indexed query: 6.4×.** With the index added, Laravel Rust does **1,820 req/s** against PHP's **286**.
+  - **Why it moves so much:** PHP is limited by its own CPU either way, so the index barely helps it. Rust is limited by whatever is slowest, so a slow database hides most of its advantage.
 - **Without a database it's 21×.** On a bare JSON endpoint Laravel Rust does about 19,700 req/s against PHP's 942. That's the framework overhead on its own.
 - **The lasting wins are resources and latency.** At a steady 50 req/s, Laravel Rust used **6% of a core and 38 MB**, against PHP's **21% and 168 MB**. At 100 req/s of mixed authenticated traffic its p50 was 3.2 ms against PHP's 6.8 ms.
 - **Round 2 (Podium only):**
   - A cached read serves about **3,660 req/s**, 5× the uncached programme read.
   - The Redis queue drains **5,300–6,800 jobs/s**, against about 1,900 for the database driver.
   - Reverb delivered **every message to 5,000 WebSocket clients** at a p50 of 33 ms, using about 3% of a core.
-- **The Laravel layer costs something over plain Axum.** Axum + sqlx, running the same endpoints and queries, was 3.3× faster with no database, 1.5–1.9× faster on the programme read, and about the same under moderate mixed load.
+- **The Laravel layer costs something over plain Axum.** Axum + sqlx, running the same endpoints and queries, was 3.3× faster with no database, **1.8× faster on the indexed programme read**, and about the same under moderate mixed load. Once both are CPU-bound, a request costs Podium about 0.52 ms of CPU against Axum's 0.27 ms.
 
 ## Setup
 
@@ -37,8 +40,9 @@ Run on 2026-12-02 · laravel-rust 0.1.4 · one 4-core desktop · raw data in
 |---|---:|---:|---:|---:|---:|
 | **S0**: Laravel's own apps, their ramp, best clean 10 s | **1,701** | **93.3** | – | **18.2×** | – |
 | **S1**: `GET /api/ping`, no DB (median of 3) | 19,745 | 942 | 65,298 | 21.0× | 3.3× |
-| **S2**: programme page, 100k-talk DB, closed loop (median of 3) | 641 | 265 | 1,190 | 2.4× | 1.9× |
-| **Ramp**: programme, Laravel's method (best clean 10 s) | 755 | 278 | 1,137 | 2.7× | 1.5× |
+| **S2**: programme page, 100k-talk DB, **with the `(conference_id, id)` index**, closed loop (median of 3) | **1,820** | **286** | **3,259** | **6.4×** | 1.8× |
+| S2 *without* that index (first round) | 641 | 265 | 1,190 | 2.4× | 1.9× |
+| Ramp: programme, Laravel's method, best clean 10 s, *without the index* | 755 | 278 | 1,137 | 2.7× | 1.5× |
 
 ### Latency under moderate load (lower is better)
 
@@ -58,13 +62,22 @@ No scenario in S1–S3 or S7 had a single failed request or failed check. (The r
 | Memory (average) | **38 MB** | **168 MB** | 26 MB | 16 MB / 134 MB |
 | Image size | 188 MB | 955 MB | 125 MB | |
 
-## Why the gap shrinks once there's a database
+## Why the ratio depends on your database
 
-- **PHP runs out of CPU first.** In S2 and the ramp, the PHP container ran at 92–99% of its one core. That's interpreting PHP and rebuilding request state on every request, even with Octane keeping the app booted.
-- **The Rust apps don't.** Podium used about 41% of its core at peak S2 throughput, and Axum about 37%. Their limit was Postgres: four queries per request, including a `count(*)` for the paginator over roughly 2,000 matching talks.
-- **So the framework's share shrinks.** The more of each request the database does, the smaller the framework's part. Laravel's test (200 rows, simple reads) keeps the database cheap, so it mostly measures framework overhead, which is why it lands near our S1 ratio rather than our S2 ratio.
+- **PHP runs out of CPU first.** In every S2 run the PHP container used 92–99% of its one core. That's interpreting PHP and rebuilding request state on every request, even with Octane keeping the app booted. Making the database faster barely helps it: 265 → 286 req/s with the index.
+- **The Rust apps run out of database first, unless the queries are cheap.** In the first round, Podium used only about 41% of its core and Axum about 37%. Both waited on one query.
 
-**Open question.** Podium does about half Axum's throughput on S2. Yet it isn't CPU-bound, and it sends the same four queries with the same plans (we logged them). Axum selects named columns where Podium uses `SELECT *`, but that's too small a difference to explain 2×. Our working hypothesis is that Laravel Rust holds a pooled connection for longer per request, which caps throughput at the same pool size of 20. Profiling this is a follow-up.
+**The investigation** (what used to be this report's open question):
+
+1. **It isn't the pool or the CPU limit.** Podium's throughput barely moves with pool size: 811, 796 and 872 req/s at pools of 10, 20 and 64. A second CPU doesn't help (851 → 877), and its cgroup was never throttled.
+2. **It's one query.** Logging every statement's server-side time showed one query dominating both apps: the paginated talk select, at 5.96 ms per call for Podium against 3.0 ms for Axum. Everything else takes a fraction of a millisecond.
+3. **The plan was bad for both.** Postgres walked the talks table's primary key backwards and discarded about 7,000 rows (3,198 buffers) per page. The existing `(conference_id, status, id)` index can't serve `status IN (…) ORDER BY id`.
+4. **Podium's version costs more on the server.** Laravel Rust binds the status values as parameters, which gets a generic plan after five executions: about 16% slower in pgbench. It also selects `talks.*`, and each request makes one extra query (the feature-flag read). Under load, all of that adds up.
+5. **The fix is an index on `(conference_id, id)`.** That's migration `2026_12_03_300000`. The query drops from about 4.2 ms to 0.5 ms (141 buffers), and Podium goes from about 850 to **1,820–1,965 req/s**. Now Podium is CPU-bound: 96% of its core, throttled. The remaining 1.8× gap to Axum is the Laravel layer's per-request CPU: middleware, route model binding, hydrating whole rows, the flag read and paginator serialization.
+
+A partial index on `status IN ('accepted','confirmed')` would **not** have helped Podium: Postgres can't prove a partial-index predicate against bound parameters.
+
+**Laravel's own test**, with 200 rows and simple reads, keeps the database cheap. So it mostly measures framework overhead, which is why it lands near our no-DB (S1) and indexed (S2) ratios.
 
 ## Caveats
 
@@ -125,7 +138,7 @@ Every message reached every client. Latency is measured from the app publishing 
 
 If you're choosing between Laravel PHP and Laravel Rust for a database-backed API:
 
-- **Expect 2–3× more throughput per core** at saturation, not 18×.
+- **Expect about 6× more throughput per core** when your queries are well indexed, and only **2–3×** when the database is the bottleneck. Not 18× on a real API, and cheap queries matter more than the framework does.
 - **Expect about half the latency** at normal load, and **much better tail latency** near capacity: PHP's p50 was 715 ms at its peak, Rust's under 10 ms.
 - **Expect about 3.5× less CPU and 4× less memory** at the same traffic, which is where hosting bills shrink.
 - **Pay for it in slower builds**, a beta framework, and Rust's learning curve; see [../FINDINGS.md](../FINDINGS.md).
