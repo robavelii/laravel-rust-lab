@@ -1,0 +1,5 @@
+{% extends "laravel::mail.message" %}
+{% block content %}
+<h1>Thank you, {{ speaker_name }}</h1>
+<p>We couldn't fit <strong>{{ talk_title }}</strong> into the {{ conference_name }} programme this time. We hope to see a submission from you next year.</p>
+{% endblock %}

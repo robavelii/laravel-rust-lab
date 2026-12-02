@@ -1,0 +1,5 @@
+{% extends "laravel::mail.message" %}
+{% block content %}
+<h1>The CFP for {{ conference_name }} is closed</h1>
+<p>Hi {{ organizer_name }}, {{ submitted }} talks are waiting for review and {{ expired_drafts }} unfinished drafts were withdrawn.</p>
+{% endblock %}

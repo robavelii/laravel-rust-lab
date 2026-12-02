@@ -1,6 +1,7 @@
 use laravel::model::update;
 use laravel::prelude::*;
 
+use crate::events::TalkSubmitted;
 use crate::models::{ConferencePolicy, Talk, TalkPolicy, TalkStatus, User};
 
 pub async fn store(Authenticated(user): Authenticated<User>, mut talk: Talk) -> laravel::Result<Json<Talk>> {
@@ -14,6 +15,8 @@ pub async fn store(Authenticated(user): Authenticated<User>, mut talk: Talk) -> 
         submitted_at: laravel::now(),
     })
     .await?;
+
+    TalkSubmitted { talk_id: talk.id }.dispatch().await?;
 
     Ok(Json(talk))
 }

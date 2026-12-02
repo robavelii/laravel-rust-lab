@@ -64,6 +64,14 @@ pub async fn bench() -> laravel::Result<()> {
     .statement()
     .await?;
 
+    db::query!(
+        "UPDATE talks SET review_count = s.reviews, score_total = s.total
+         FROM (SELECT talk_id, count(*) AS reviews, sum(score) AS total FROM reviews GROUP BY talk_id) s
+         WHERE s.talk_id = talks.id"
+    )
+    .statement()
+    .await?;
+
     db::query!("ANALYZE").statement().await?;
 
     Ok(())

@@ -194,7 +194,7 @@ async fn organizers_and_reviewers_see_filtered_submissions(app: Application) -> 
 }
 
 #[laravel::test]
-async fn the_public_program_lists_only_accepted_talks_without_emails(app: Application) -> laravel::Result<()> {
+async fn the_public_program_lists_only_accepted_talks_without_private_fields(app: Application) -> laravel::Result<()> {
     let conference = Conference::factory().create().await?;
 
     Talk::factory()
@@ -217,7 +217,10 @@ async fn the_public_program_lists_only_accepted_talks_without_emails(app: Applic
         .await
         .assert_ok()
         .assert_json_path("total", 2)
-        .assert_json_path("data.0.status", "accepted")
+        .assert_json_missing_path("data.0.status")
+        .assert_json_missing_path("data.0.review_count")
+        .assert_json_missing_path("data.0.score_total")
+        .assert_json_missing_path("data.0.speaker.role")
         .assert_json(json!({ "data": [{ "speaker": {} }] }))
         .assert_json_missing_path("data.0.speaker.email");
 

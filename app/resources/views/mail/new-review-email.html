@@ -1,0 +1,5 @@
+{% extends "laravel::mail.message" %}
+{% block content %}
+<h1>New review</h1>
+<p>Hi {{ organizer_name }}, <strong>{{ talk_title }}</strong> just received a score of <strong>{{ score }}/5</strong>.</p>
+{% endblock %}

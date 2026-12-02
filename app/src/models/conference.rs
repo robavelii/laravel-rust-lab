@@ -13,6 +13,7 @@ pub struct Conference {
     pub slug: String,
     pub starts_on: Date,
     pub cfp_closes_at: Timestamp,
+    pub cfp_closed_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
