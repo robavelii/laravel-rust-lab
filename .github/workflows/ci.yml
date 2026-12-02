@@ -28,8 +28,8 @@ jobs:
           done
           test "$code" = 200
           echo ok > obj.txt
-          test "$(curl -s -o /dev/null -w '%{http_code}' -T obj.txt "${AUTH[@]}" $S3/ci/obj.txt)" = 200
-          test "$(curl -s -o /dev/null -w '%{http_code}' $S3/ci/obj.txt)" = 403
+          test "$(curl -s -o /dev/null -w '%{http_code}' -T obj.txt "${AUTH[@]}" $S3/ci-check/obj.txt)" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' $S3/ci-check/obj.txt)" = 403
       - name: Mailpit UI is up
         run: curl -fsS -o /dev/null http://127.0.0.1:58025/
       - if: always()
