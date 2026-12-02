@@ -1,3 +1,4 @@
+pub mod leaderboard;
 pub mod program;
 pub mod talks;
 

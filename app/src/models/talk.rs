@@ -42,6 +42,15 @@ pub enum Decision {
     Rejected,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum SlidesStatus {
+    Pending,
+    Clean,
+    Rejected,
+    Published,
+}
+
 impl From<Decision> for TalkStatus {
     fn from(decision: Decision) -> Self {
         match decision {
@@ -73,6 +82,16 @@ pub struct Talk {
     #[serde(skip)]
     pub score_total: i32,
     pub confirmed_at: Option<Timestamp>,
+    #[serde(skip)]
+    pub slides_path: Option<String>,
+    #[serde(skip)]
+    pub slides_sha256: Option<String>,
+    #[serde(skip)]
+    pub slides_size: Option<i64>,
+    #[serde(skip)]
+    pub slides_status: Option<SlidesStatus>,
+    #[serde(skip)]
+    pub slides_uploaded_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 
@@ -195,6 +214,18 @@ impl TalkPolicy {
             Access::allow()
         } else {
             Access::deny("Only accepted talks can be confirmed or declined.")
+        }
+    }
+
+    pub fn upload_slides(user: &User, talk: &Talk) -> Access {
+        if !talk.is_by(user) {
+            return Access::deny_as_not_found();
+        }
+
+        if talk.is_editable() || talk.status == TalkStatus::Accepted || talk.status == TalkStatus::Confirmed {
+            Access::allow()
+        } else {
+            Access::deny("Slides can't be uploaded for a withdrawn, rejected or declined talk.")
         }
     }
 

@@ -7,5 +7,5 @@ mod user;
 pub use conference::{Conference, ConferenceFactory, ConferencePolicy};
 pub use personal_access_token::PersonalAccessToken;
 pub use review::{Review, ReviewFactory};
-pub use talk::{Decision, Format, Level, Talk, TalkFactory, TalkPolicy, TalkStatus};
+pub use talk::{Decision, Format, Level, SlidesStatus, Talk, TalkFactory, TalkPolicy, TalkStatus};
 pub use user::{Role, User, UserFactory};

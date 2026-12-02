@@ -1,7 +1,11 @@
-use laravel::db;
 use laravel::queue::{Queueable, job};
+use laravel::{cache, db};
 
-/// Keeps a talk's review aggregates in sync. Bursts of reviews collapse into one run...
+use crate::events::ScoreUpdated;
+use crate::models::{Conference, Talk};
+
+/// Keeps a talk's review aggregates in sync, then tells the conference's reviewers and drops its
+/// cached leaderboard. Bursts of reviews collapse into one run...
 #[derive(Queueable)]
 pub struct RecalculateTalkScore {
     pub talk_id: i64,
@@ -23,6 +27,19 @@ impl RecalculateTalkScore {
              WHERE id = {talk_id}"
         )
         .update()
+        .await?;
+
+        let talk = Talk::find_or_fail(talk_id).await?;
+
+        cache::forget(&Conference::leaderboard_cache_key(talk.conference_id)).await?;
+
+        ScoreUpdated {
+            conference_id: talk.conference_id,
+            talk_id,
+            review_count: talk.review_count,
+            average_score: talk.average_score(),
+        }
+        .dispatch()
         .await?;
 
         Ok(())
