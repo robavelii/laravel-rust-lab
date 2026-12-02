@@ -1,0 +1,24 @@
+[13:15:29] campaign2 start: s2 s4 s5 s6
+[13:15:30] == s2 re-run (programme reads the public_voting flag)
+podium-s2-run1: 883 rps, success 100.00%, p50 70.0 ms, p99 122.1 ms
+podium-s2-run2: 837 rps, success 100.00%, p50 72.0 ms, p99 146.2 ms
+podium-s2-run3: 705 rps, success 100.00%, p50 85.7 ms, p99 167.2 ms
+[13:17:20] s2: ramp program 1 -> 2000 rps over 10m
+60 full 10s windows; run: 350118 ok, 34356 failed, 215783 dropped iterations
+best window #20 (+200s): 683.9 RPS (6839 ok, 0 failed, 0 dropped, 0 failed checks)
+latency in window: p50 10.27 ms, p95 217.28 ms, p99 262.61 ms
+[13:28:04] == s4 leaderboard, CACHE_STORE=redis
+first (cold) request: 0.238515s
+podium-s4-redis-run1: 3809 rps, success 100.00%, p50 15.9 ms, p99 38.0 ms
+podium-s4-redis-run2: 3658 rps, success 100.00%, p50 16.2 ms, p99 42.7 ms
+podium-s4-redis-run3: 3012 rps, success 100.00%, p50 19.1 ms, p99 48.1 ms
+[13:29:38] == s4 leaderboard, CACHE_STORE=database
+first (cold) request: 0.035967s
+podium-s4-database-run1: 2101 rps, success 100.00%, p50 27.7 ms, p99 66.7 ms
+podium-s4-database-run2: 2558 rps, success 100.00%, p50 21.8 ms, p99 59.4 ms
+podium-s4-database-run3: 2836 rps, success 100.00%, p50 20.8 ms, p99 45.6 ms
+[13:31:16] == s5 database, 50000 jobs, concurrency 1
+enqueued 50000 jobs in 0.90s (55465 jobs/s)
+drained 50000 jobs in 306.4s (163 jobs/s)
+[13:36:25] == s5 database, 50000 jobs, concurrency 4
+enqueued 50000 jobs in 0.87s (57680 jobs/s)

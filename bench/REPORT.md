@@ -11,6 +11,10 @@ Run on 2026-12-02 · laravel-rust 0.1.4 · one 4-core desktop · raw data in
 - **On a realistic API the gap is 2.4–2.7×.** Podium's public programme endpoint runs a paginated query over a 100k-talk dataset with eager-loaded speakers. There, Laravel Rust beats the same endpoint in Laravel PHP (Octane) by **2.4× (closed loop) to 2.7× (Laravel's ramp method)**. Once the database does real work, it becomes the bottleneck for the Rust apps and the framework matters less.
 - **Without a database it's 21×.** On a bare JSON endpoint Laravel Rust does about 19,700 req/s against PHP's 942. That's the framework overhead on its own.
 - **The lasting wins are resources and latency.** At a steady 50 req/s, Laravel Rust used **6% of a core and 38 MB**, against PHP's **21% and 168 MB**. At 100 req/s of mixed authenticated traffic its p50 was 3.2 ms against PHP's 6.8 ms.
+- **Round 2 (Podium only):**
+  - A cached read serves about **3,660 req/s**, 5× the uncached programme read.
+  - The Redis queue drains **5,300–6,800 jobs/s**, against about 1,900 for the database driver.
+  - Reverb delivered **every message to 5,000 WebSocket clients** at a p50 of 33 ms, using about 3% of a core.
 - **The Laravel layer costs something over plain Axum.** Axum + sqlx, running the same endpoints and queries, was 3.3× faster with no database, 1.5–1.9× faster on the programme read, and about the same under moderate mixed load.
 
 ## Setup
@@ -67,7 +71,55 @@ No scenario in S1–S3 or S7 had a single failed request or failed check. (The r
 - **One machine, not Laravel's cloud.** The load generator and Postgres share the 4 cores with the app under test, so absolute numbers carry noise. Podium's S2 runs ranged from 591 to 773 req/s. The ratios, and the matching S0 reproduction, are the robust part. Another idle Docker stack (about 9% CPU) was running throughout.
 - **PHP keeps its defaults.** It ran with Octane's defaults (`--max-requests=500`, 4 workers per CPU) and one DB connection per worker, as a stock deployment would. A tuned setup might close some of the gap.
 - **The twins aren't byte-identical.** Axum hand-picks columns and has no middleware stack; that difference is what it's there to measure. PHP's validation messages use Laravel PHP's wording.
-- **Not run yet:** S4 (cache-hit read) and S6 (WebSockets) need Phase 3 (Reverb, cache) first. S5 (queue throughput) also hasn't been run. S8 (developer cost) has data only: a cold release build took 7 min 53 s, with 755 s of cargo inside Docker, against 137 s for Laravel's S0 PHP image.
+- **S8 (developer cost) has data only.** A cold release build took 7 min 53 s, with 755 s of cargo inside Docker, against 137 s for Laravel's S0 PHP image. On the second machine below, the same image built in 244 s.
+- **S4–S6 cover Podium alone.** The twins don't implement caching, queues or WebSockets, so these scenarios have no Rust-against-PHP ratio. See the next section.
+
+## Round 2: Phase 3 scenarios (Podium only)
+
+These ran after Phase 3 (Reverb, cache, rate limits, feature flags) landed. S2 and S4 ran on the same machine as everything above. S5 and S6 ran on a second machine, a KVM VM with 4 vCPUs (AMD EPYC), 7 GB of RAM and the same Docker limits, because this desktop's Postgres turned out to be very slow at committing (see S5). Raw logs are in `report/2026-12-02-phase3-*`.
+
+### S2 rerun: does the feature-flag read cost anything?
+
+The programme now reads the `public_voting` flag on every request ([FINDINGS #28](../FINDINGS.md)).
+
+| | Before Phase 3 | After Phase 3 |
+|---|---:|---:|
+| Closed loop, median of 3 (range) | 641 req/s (591–773) | 837 req/s (705–883) |
+| Ramp, best clean 10 s | 755 req/s, p50 8.8 ms | 684 req/s, p50 10.3 ms |
+
+**There's no measurable cost.** The two runs point in opposite directions and their ranges overlap, so the extra read is lost in this machine's run-to-run noise. Put another way, the noise on a shared 4-core desktop is about ±15%, so treat any single number above with that in mind.
+
+### S4: cache-hit read (the leaderboard, auth required)
+
+| Cache store | Median of 3 | p50 | p99 |
+|---|---:|---:|---:|
+| Valkey (`CACHE_STORE=redis`) | **3,658 req/s** | 16 ms | 43 ms |
+| Database (`CACHE_STORE=database`) | 2,558 req/s | 22 ms | 59 ms |
+| No cache (first request, cold) | 239 ms per request | | |
+
+A cached leaderboard serves about **5× the requests of the uncached programme read**. Valkey beats the database cache store by about 1.4×. Each request still does one database lookup for its bearer token, which is why it doesn't reach S1's numbers.
+
+### S5: queue throughput (50,000 no-op jobs)
+
+| Driver | Workers | Enqueue | Drain | Worker CPU |
+|---|---:|---:|---:|---:|
+| Database (Postgres) | 1 | 170,000 jobs/s | **1,894 jobs/s** | 41% |
+| Database (Postgres) | 4 | 169,000 jobs/s | 1,971 jobs/s | 48% |
+| Redis (Valkey) | 1 | 269,000 jobs/s | **5,271 jobs/s** | 54% |
+| Redis (Valkey) | 4 | 338,000 jobs/s | 6,789 jobs/s | 68% |
+
+- **Redis is 2.8–3.4× faster** at draining.
+- **More workers barely help the database driver.** It's bound by Postgres round trips (claim, mark, delete per job), not by CPU.
+- **Commit latency dominates.** The same database run on the original desktop drained only **163 jobs/s**: its Postgres commits are slow, and each job commits. That's why S5 and S6 moved machines. If you run the database driver, its throughput follows your database's commit latency.
+
+### S6: WebSocket fan-out (Reverb, one message per second for 60 s)
+
+| Clients | Subscribed | Delivered | p50 | p95 | Max | Reverb CPU (avg / max) | Reverb memory |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 1,000 | 60,000 / 60,000 | 8 ms | 17 ms | 36 ms | 1% / 2% | 40 MB |
+| 5,000 | 5,000 | 300,000 / 300,000 | **33 ms** | 67 ms | 157 ms | 3% / 9% | 100 MB |
+
+Every message reached every client. Latency is measured from the app publishing the message (`bench:broadcast` → Reverb's HTTP API) to each client receiving it. It grows with the number of recipients, because Reverb writes to each socket in turn, but it stays well under a frame at 5,000 clients. Note that `reverb:start` is documented as a **local development server** (single process, in memory), and Laravel points production users to managed Reverb on Laravel Cloud. These numbers describe that development server, and even it barely used any CPU.
 
 ## What this means in practice
 

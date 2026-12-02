@@ -4,7 +4,7 @@ Goal: build one working API that uses every major Laravel Rust feature, then mea
 it fairly against Laravel PHP and plain Axum. The aim is to find out whether the
 "18× faster" claim holds up off Laravel's own test bench.
 
-Status: Phases 0–2, 4, 5 and the core of 6 done; results are in bench/REPORT.md. Still open: Phase 3 (Reverb, storage, cache, rate limits, flags, OTel) and scenarios S4, S5, S6 that depend on it.
+Status: all phases done. Every scenario from S0 to S7 is measured (S8 is partial: build times only). Results are in bench/REPORT.md and beta findings in FINDINGS.md.
 released 2026-12-01.
 
 ---
