@@ -3,7 +3,9 @@
 # Offline variant of podium.Dockerfile, for hosts whose containers can't resolve DNS
 # (seen on a KVM dev box: the host resolves, containers don't). The crates are vendored
 # on the host first, so the build needs no network, and the runtime stage skips apt
-# (no tini or ca-certificates: the benchmarks need neither).
+# (no tini; the CA bundle is copied from the Rust image, because the framework's HTTP
+# client refuses to start without system CA certificates, even for plain-HTTP calls
+# such as publishing to Reverb).
 #
 #   cd app && cargo vendor --locked vendor-offline > /dev/null && cd ..
 #   docker build -f bench/docker/podium.offline.Dockerfile --build-context bench=bench \
@@ -35,6 +37,7 @@ RUN useradd --system --create-home --home-dir /srv/app app
 
 WORKDIR /srv/app
 COPY --from=build /usr/local/bin/app /usr/local/bin/app
+COPY --from=build /etc/ssl/certs /etc/ssl/certs
 COPY --chown=app:app resources/views ./resources/views
 COPY --chown=app:app public ./public
 RUN mkdir -p storage/app/public storage/app/private storage/logs && chown -R app:app storage
