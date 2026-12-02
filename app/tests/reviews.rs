@@ -93,3 +93,20 @@ async fn reviews_are_visible_to_reviewers_and_the_organizer_only(app: Applicatio
 
     Ok(())
 }
+
+#[laravel::test]
+async fn simultaneous_reviews_by_one_reviewer_land_once(app: Application) -> laravel::Result<()> {
+    let talk = Talk::factory().submitted().create().await?;
+    let reviewer = User::factory().reviewer().create().await?;
+    let url = format!("/api/v1/talks/{}/reviews", talk.id);
+
+    let review = |score: i16| app.post(&url).acting_as(&reviewer).json(json!({ "score": score }));
+    let (first, second) = tokio::join!(review(4), review(5));
+    let mut codes = [first.status().as_u16(), second.status().as_u16()];
+    codes.sort();
+
+    assert_eq!(codes, [201, 422]);
+    app.assert_database_count("reviews", 1).await;
+
+    Ok(())
+}

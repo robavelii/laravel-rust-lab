@@ -1,3 +1,4 @@
+use laravel::db;
 use laravel::http::Created;
 use laravel::model::create;
 use laravel::prelude::*;
@@ -35,18 +36,20 @@ pub async fn store(
     talk: Talk,
     Valid(input): Valid<NewReview>,
 ) -> laravel::Result<Created<Review>> {
-    let already_reviewed = talk.reviews().filter(Review::reviewer_id.eq(user.id)).exists().await?;
-
-    if already_reviewed {
-        invalid!(score => "You have already reviewed this talk.");
-    }
-
-    let review = create!(Review {
+    // The unique (talk_id, reviewer_id) index decides, so two simultaneous reviews can't both win...
+    let review = match create!(Review {
         talk: &talk,
         reviewer: &user,
         ..input
     })
-    .await?;
+    .await
+    {
+        Ok(review) => review,
+        Err(error) if db::is_unique_violation(&error) => {
+            invalid!(score => "You have already reviewed this talk.")
+        }
+        Err(error) => return Err(error),
+    };
 
     ReviewAdded {
         review_id: review.id,
