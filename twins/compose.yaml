@@ -1,0 +1,35 @@
+# The benchmark twins of Podium. They use Podium's Postgres from infra/compose.yaml
+# (project "lrlab"), so start that first: `make up` from the repo root.
+name: lrtwins
+
+services:
+  # Laravel 13 / PHP 8.5, Octane + FrankenPHP, 4 workers.
+  laravel-php:
+    build: ./laravel-php
+    image: lrlab/twin-laravel-php:local
+    ports: ["127.0.0.1:58101:8000"]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: http://127.0.0.1:58101
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_DATABASE: podium
+      DB_USERNAME: podium
+      DB_PASSWORD: podium
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      OCTANE_WORKERS: "4"
+      OCTANE_MAX_REQUESTS: "500"
+    cpus: 1
+    mem_limit: 4g
+    networks: [lrlab]
+
+networks:
+  lrlab:
+    name: lrlab_default
+    external: true
