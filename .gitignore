@@ -7,3 +7,4 @@ bench/results/*
 !bench/results/.gitkeep
 .DS_Store
 bench/s0/upstream/
+/.claude/
