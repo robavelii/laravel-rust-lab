@@ -31,6 +31,10 @@ impl Conference {
     pub fn is_organized_by(&self, user: &User) -> bool {
         self.organizer_id == user.id
     }
+
+    pub fn leaderboard_cache_key(conference_id: i64) -> String {
+        format!("conferences.{conference_id}.leaderboard")
+    }
 }
 
 pub struct ConferencePolicy;
