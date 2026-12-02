@@ -6,8 +6,9 @@ use serde_json::json;
 use crate::http::guards::ApiTokens;
 use crate::http::handlers::{
     auth_tokens, conferences, me, my_talks, registrations, talk_confirmations, talk_decisions, talk_reviews,
-    talk_submissions, talks,
+    talk_slides, talk_submissions, talks,
 };
+use crate::routes::channels;
 
 pub fn routes(route: &mut Router) {
     route.get("/ping", async || Json(json!({ "ok": true })));
@@ -38,6 +39,11 @@ pub fn routes(route: &mut Router) {
             route.post("/talks/{talk}/reviews", talk_reviews::store);
             route.post("/talks/{talk}/decision", talk_decisions::store);
             route.post("/talks/{talk}/confirmation", talk_confirmations::store);
+
+            route.get("/conferences/{conference}/leaderboard", conferences::leaderboard::show);
+            route.get("/talks/{talk}/slides", talk_slides::show);
+            route.post("/talks/{talk}/slides", talk_slides::store);
+            route.post("/broadcasting/auth", channels::api()).scope_bindings();
         });
     });
 }
