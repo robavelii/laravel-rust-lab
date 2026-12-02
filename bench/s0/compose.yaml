@@ -1,0 +1,125 @@
+# S0: Laravel's own benchmark apps, run locally. See README.md for every deviation
+# from their Laravel Cloud setup.
+#
+#   bench/s0/fetch.sh                                   # pinned upstream checkout
+#   make up-bench                                       # MySQL 8.4 (lrlab, profile bench)
+#   docker compose -f bench/s0/compose.yaml up -d --build --wait
+#
+# Laravel Rust -> http://127.0.0.1:58110 (through the gzip edge)
+# Laravel PHP  -> http://127.0.0.1:58111 (through the gzip edge)
+# Run one app at a time for measurements: `docker compose -f bench/s0/compose.yaml stop php edge-php`.
+name: lrs0
+
+x-limits: &limits
+  # Their app size: one 1 vCPU / 4 GiB replica.
+  cpus: 1
+  mem_limit: 4g
+
+services:
+  # Each app gets its own database, as each had its own MySQL cluster on Cloud.
+  db-init:
+    image: mysql:8.4.6
+    networks: [lrlab]
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - >-
+        until mysqladmin ping -h mysql -uroot -proot --silent; do sleep 1; done;
+        mysql -h mysql -uroot -proot -e "
+        CREATE DATABASE IF NOT EXISTS chirps_rust; CREATE DATABASE IF NOT EXISTS chirps_php;
+        GRANT ALL ON chirps_rust.* TO 'chirps'@'%'; GRANT ALL ON chirps_php.* TO 'chirps'@'%';"
+
+  rust:
+    image: lrlab/s0-laravel-rust:c506879
+    build:
+      context: upstream/laravel-rust
+      dockerfile: ../../docker/laravel-rust.Dockerfile
+      additional_contexts:
+        s0: .
+    container_name: lrs0-laravel-rust
+    <<: *limits
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+    environment:
+      # Their Cloud environment variables for Laravel Rust.
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${S0_APP_KEY:-}
+      APP_URL: http://127.0.0.1:58110
+      DB_CONNECTION: mysql
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      DB_MAX_CONNECTIONS: "20"
+      DATABASE_URL: mysql://chirps:chirps@mysql:3306/chirps_rust
+    networks: [lrlab]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000 && printf 'GET /up HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\nConnection: close\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q 200"]
+      interval: 2s
+      timeout: 2s
+      retries: 60
+
+  php:
+    image: lrlab/s0-laravel-php:c506879
+    build:
+      context: upstream/laravel-php
+      dockerfile: ../../docker/laravel-php.Dockerfile
+      additional_contexts:
+        s0: .
+    container_name: lrs0-laravel-php
+    <<: *limits
+    depends_on:
+      db-init: { condition: service_completed_successfully }
+    environment:
+      # Their Cloud environment variables for Laravel PHP.
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${S0_APP_KEY:-}
+      APP_URL: http://127.0.0.1:58111
+      DB_CONNECTION: mysql
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      OCTANE_SERVER: frankenphp
+      OCTANE_WORKERS: "4"
+      BENCHMARK_CPU_PROFILE: "false"
+      # Cloud injects these when the database is attached.
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: chirps_php
+      DB_USERNAME: chirps
+      DB_PASSWORD: chirps
+    networks: [lrlab]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8000/up"]
+      interval: 2s
+      timeout: 2s
+      retries: 90
+
+  edge-rust:
+    image: nginx:1.31.10-alpine
+    container_name: lrs0-edge-rust
+    cpus: 1
+    mem_limit: 512m
+    environment: { UPSTREAM: "rust:8000" }
+    volumes: ["./docker/edge.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    ports: ["127.0.0.1:58110:80"]
+    depends_on:
+      rust: { condition: service_healthy }
+    networks: [lrlab]
+
+  edge-php:
+    image: nginx:1.31.10-alpine
+    container_name: lrs0-edge-php
+    cpus: 1
+    mem_limit: 512m
+    environment: { UPSTREAM: "php:8000" }
+    volumes: ["./docker/edge.conf.template:/etc/nginx/templates/default.conf.template:ro"]
+    ports: ["127.0.0.1:58111:80"]
+    depends_on:
+      php: { condition: service_healthy }
+    networks: [lrlab]
+
+networks:
+  lrlab:
+    name: lrlab_default
+    external: true

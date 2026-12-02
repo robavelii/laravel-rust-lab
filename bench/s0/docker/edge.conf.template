@@ -1,0 +1,31 @@
+# Stand-in for Laravel Cloud's edge: gzip compression and keep-alive to the app,
+# no caching (their edge cache strategy was "Bypass"). Laravel's k6 script requires
+# every response to be gzip with `Vary: Accept-Encoding`, so a gzip hop is needed.
+# Mounted as /etc/nginx/templates/default.conf.template; the nginx image fills in
+# ${UPSTREAM} with envsubst at start (only defined env vars are substituted).
+upstream app {
+    server ${UPSTREAM};
+    keepalive 256;
+}
+
+server {
+    listen 80;
+    access_log off;
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_min_length 1;
+    gzip_comp_level 4;
+    gzip_types application/json text/plain;
+
+    location / {
+        proxy_pass http://app;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $http_host;   # keep the port: pagination links must be same-origin
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto http;
+        proxy_read_timeout 10s;
+    }
+}
