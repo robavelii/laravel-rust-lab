@@ -40,7 +40,7 @@ oha_run() {
     local sampler=$!
     "$OHA" -z 30s -c 64 --no-tui --output-format json -H 'accept-encoding: identity' "$@" "$url" > "$out/$name.oha.json"
     kill -TERM "$sampler"; wait "$sampler" 2>/dev/null || true
-    python3 -c "import json; d=json.load(open('$out/$name.oha.json')); s=d['summary']; p=d['latencyPercentiles']; print(f\"$name: {s['requestsPerSec']:.0f} rps, success {s['successRate']*100:.2f}%, p50 {p['p50']*1000:.1f} ms, p99 {p['p99']*1000:.1f} ms\")" | tee -a "$out/campaign.log"
+    python3 -c "import json; d=json.load(open('$out/$name.oha.json')); s=d['summary']; p=d['latencyPercentiles']; c=d.get('statusCodeDistribution',{}); bad=sum(v for k,v in c.items() if not k.startswith('2')); print(f\"$name: {s['requestsPerSec']:.0f} rps, success {s['successRate']*100:.2f}%, p50 {p['p50']*1000:.1f} ms, p99 {p['p99']*1000:.1f} ms\" + (f\"  !! {bad} non-2xx responses {c}\" if bad else ''))" | tee -a "$out/campaign.log"
 }
 
 s2() {
