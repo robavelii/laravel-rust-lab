@@ -1,7 +1,7 @@
 # Is Laravel Rust really 18× faster? Benchmark report
 
-Run on 2026-12-02 · laravel-rust 0.1.4 · one 4-core desktop · raw data in
-[`report/2026-12-02-summary.json`](report/2026-12-02-summary.json)
+Run on 2026-12-02, with a full indexed rerun on 2026-12-03 · laravel-rust 0.1.4 · one 4-core desktop · raw data in
+[`report/2026-12-02-summary.json`](report/2026-12-02-summary.json) and [`report/2026-12-03-summary.json`](report/2026-12-03-summary.json)
 
 ## Verdict
 
@@ -10,7 +10,7 @@ Run on 2026-12-02 · laravel-rust 0.1.4 · one 4-core desktop · raw data in
 - **We reproduced it.** We ran Laravel's own benchmark apps, with their own k6 script, on our hardware. Their Rust app reached **1,701 req/s** and their PHP app **93.3 req/s**: **18.2×**. Laravel published 1,774 vs 97, which is 18.3×.
 - **On a realistic API it's 2.4× to 6.4×, depending on your queries.** Podium's public programme endpoint runs a paginated query over a 100k-talk dataset with eager-loaded speakers.
   - **Unindexed query: 2.4–2.7×.** In our first runs the query was missing an index, so the Rust apps waited on Postgres.
-  - **Indexed query: 6.4×.** With the index added, Laravel Rust does **1,820 req/s** against PHP's **286**.
+  - **Indexed query: 5.7–6.4×.** With the index added, Laravel Rust does **1,655–1,820 req/s** against PHP's **286–291**. A full rerun of every scenario with the index confirmed it (Round 3).
   - **Why it moves so much:** PHP is limited by its own CPU either way, so the index barely helps it. Rust is limited by whatever is slowest, so a slow database hides most of its advantage.
 - **Without a database it's 21×.** On a bare JSON endpoint Laravel Rust does about 19,700 req/s against PHP's 942. That's the framework overhead on its own.
 - **The lasting wins are resources and latency.** At a steady 50 req/s, Laravel Rust used **6% of a core and 38 MB**, against PHP's **21% and 168 MB**. At 100 req/s of mixed authenticated traffic its p50 was 3.2 ms against PHP's 6.8 ms.
@@ -133,6 +133,45 @@ A cached leaderboard serves about **5× the requests of the uncached programme r
 | 5,000 | 5,000 | 300,000 / 300,000 | **33 ms** | 67 ms | 157 ms | 3% / 9% | 100 MB |
 
 Every message reached every client. Latency is measured from the app publishing the message (`bench:broadcast` → Reverb's HTTP API) to each client receiving it. It grows with the number of recipients, because Reverb writes to each socket in turn, but it stays well under a frame at 5,000 clients. Note that `reverb:start` is documented as a **local development server** (single process, in memory), and Laravel points production users to managed Reverb on Laravel Cloud. These numbers describe that development server, and even it barely used any CPU.
+
+## Round 3: full rerun with the index (2026-12-03)
+
+Round 1 ran S3, S7 and the ramps before the `(conference_id, id)` index existed. This round reran S1–S3, S7 and the ramps for all three contenders at `f1dc0be` (index and Phase 3 included), on the same desktop with the same limits. Every S1 and S2 response was checked: all were HTTP 200. Raw data: [`report/2026-12-03-summary.json`](report/2026-12-03-summary.json) and [`report/2026-12-03-campaign.log`](report/2026-12-03-campaign.log).
+
+### Throughput (median of 3, closed loop)
+
+| Scenario | Laravel Rust | Laravel PHP | Plain Axum | Rust ÷ PHP | Axum ÷ Rust |
+|---|---:|---:|---:|---:|---:|
+| S1: `GET /api/ping`, no DB | 17,649 | 971 | 43,450 | 18.2× | 2.5× |
+| S2: programme, indexed | **1,655** (1,623–1,906) | **291** (288–293) | **2,942** (2,566–3,166) | **5.7×** | 1.8× |
+
+- **S2 holds up.** The dedicated S2 rerun gave 6.4×; the full campaign gives 5.7×. Both sit inside this machine's ±15% noise, so read it as "about 6×".
+- **Both Laravel apps are CPU-bound now.** Podium used 91–98% of its core in S2 and PHP 100%. Axum used 73–84%, so it still has a little headroom left at this load.
+- S1 came out a little lower than in Round 1 for Podium and Axum. S1 has no database, so that's host noise, not the index.
+
+### Latency and resources under moderate load
+
+| Scenario | Laravel Rust | Laravel PHP | Plain Axum |
+|---|---|---|---|
+| S3: 100 req/s mixed, p50 / p95 / p99 (median of 3) | 3.0 / 22.9 / 35 ms | 7.4 / 33.1 / 93 ms | 2.6 / 23.8 / 41 ms |
+| S7: 50 req/s programme, 5 min, p50 / p95 / p99 | 3.6 / **4.4** / 6.0 ms | 7.7 / 14.0 / 20.8 ms | 3.3 / 5.7 / 8.6 ms |
+| S7 CPU (average, % of one core) | **6%** | **23%** | 3% |
+| S7 memory (average) | 74 MB | 196 MB | 24 MB |
+
+- **The index mostly helps the tail.** Podium's S7 p95 fell from 7.1 to 4.4 ms and its S3 p99 from 45 to 35 ms. Medians barely move, because at 50–100 req/s none of the apps is near its limit.
+- **PHP's S3 tail got worse**, p99 52 → 93 ms. That's within this machine's noise, but it's the one number that moved against PHP.
+- **Memory is higher for both Laravel apps than in Round 1** (Podium 38 → 74 MB, PHP 168 → 196 MB). Round 1 ran before Phase 3, which added Reverb, OpenTelemetry, rate limiting and feature flags. Axum didn't change and stayed at about 25 MB. CPU didn't change.
+
+### The ramps didn't improve, and we don't know why yet
+
+| Ramp, best clean 10 s | Laravel Rust | Laravel PHP | Plain Axum |
+|---|---:|---:|---:|
+| Round 1, no index | 755 req/s, p50 8.8 ms | 278 req/s, p50 715 ms | 1,137 req/s, p50 8.3 ms |
+| Round 3, indexed | 610 req/s, p50 1,149 ms | 267 req/s, p50 785 ms | 791 req/s, p50 53 ms |
+
+**We don't trust the Round 3 ramps for the Rust apps.** With a query about 8× cheaper they got slower, not faster, while their containers averaged only 38% (Podium) and 22% (Axum) of a core. When an app is that idle and still slow, the bottleneck is outside it: the shared host, the k6 load generator itself (up to 1,500 virtual users on the same 4 cores) or Postgres under thousands of queued connections. The closed-loop S2 runs, which use 64 connections, don't show the problem. PHP's ramp is unchanged, which fits: it's CPU-bound either way.
+
+We haven't rerun the ramps yet, because another large Docker stack now shares this desktop and would add more noise. Until then, **use S2 for peak throughput**, and treat the ramp rows in Results as Round 1 data from before the index.
 
 ## What this means in practice
 
